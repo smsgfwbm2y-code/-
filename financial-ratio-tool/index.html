@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8">
+<title>財報比率分析工具 | 團長實驗室</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<style>body{font-family:system-ui;max-width:800px;margin:40px auto;padding:0 20px;background:#0f172a;color:#e2e8f0}h1{color:#facc15}input,button{margin:10px 0;padding:10px}table{width:100%;border-collapse:collapse}td,th{border:1px solid #334155;padding:8px;text-align:left}.good{color:#4ade80}.warn{color:#f87171}</style></head>
+<body><h1>📊 財報比率分析工具</h1>
+<p>上傳 Excel 財報（欄位：項目、金額），自動計算流動比率、負債比率、毛利率、淨利率、ROE、ROA。</p>
+<p>範例項目名稱：流動資產、流動負債、總資產、總負債、股東權益、營業收入、營業成本、稅後淨利</p>
+<input type="file" id="f" accept=".xlsx,.xls,.csv"><div id="out"></div>
+<script>
+const fmt=n=>isFinite(n)?n.toFixed(2):'—';
+document.getElementById('f').onchange=e=>{
+ const file=e.target.files[0]; const r=new FileReader();
+ r.onload=ev=>{
+  const wb=XLSX.read(ev.target.result); const ws=wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1}); const d={};
+  rows.forEach(row=>{if(row[0]&&row[1]!=null)d[String(row[0]).trim()]=parseFloat(row[1])});
+  const g=k=>d[k]||NaN;
+  const ratios=[
+   ['流動比率',g('流動資產')/g('流動負債'),'倍','>2 較佳'],
+   ['負債比率',g('總負債')/g('總資產')*100,'%','<60% 較佳'],
+   ['毛利率',(g('營業收入')-g('營業成本'))/g('營業收入')*100,'%','越高越好'],
+   ['淨利率',g('稅後淨利')/g('營業收入')*100,'%','越高越好'],
+   ['ROE',g('稅後淨利')/g('股東權益')*100,'%','>15% 優秀'],
+   ['ROA',g('稅後淨利')/g('總資產')*100,'%','>5% 良好']];
+  document.getElementById('out').innerHTML='<table><tr><th>比率</th><th>數值</th><th>參考標準</th></tr>'+
+   ratios.map(x=>`<tr><td>${x[0]}</td><td>${fmt(x[1])} ${x[2]}</td><td>${x[3]}</td></tr>`).join('')+'</table>';
+ }; r.readAsArrayBuffer(file);};
+</script></body></html>
